@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.mediaserviceinterfaces.data.SearchOptions;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -43,6 +44,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountCha
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MovieData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
@@ -198,6 +200,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             mSectionsMapping.put(MediaGroup.TYPE_NEWS, new BrowseSection(MediaGroup.TYPE_NEWS, getContext().getString(R.string.header_news), BrowseSection.TYPE_ROW, R.drawable.icon_news));
         }
         mSectionsMapping.put(MediaGroup.TYPE_MUSIC, new BrowseSection(MediaGroup.TYPE_MUSIC, getContext().getString(R.string.header_music), BrowseSection.TYPE_ROW, R.drawable.icon_music));
+        mSectionsMapping.put(MediaGroup.TYPE_MOVIES, new BrowseSection(MediaGroup.TYPE_MOVIES, getContext().getString(R.string.header_movies), BrowseSection.TYPE_ROW, R.drawable.icon_playlist));
         mSectionsMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, new BrowseSection(MediaGroup.TYPE_CHANNEL_UPLOADS, getContext().getString(R.string.header_channels), uploadsType, R.drawable.icon_channels, false));
         mSectionsMapping.put(MediaGroup.TYPE_SUBSCRIPTIONS, new BrowseSection(MediaGroup.TYPE_SUBSCRIPTIONS, getContext().getString(R.string.header_subscriptions), BrowseSection.TYPE_GRID, R.drawable.icon_subscriptions, false));
         mSectionsMapping.put(MediaGroup.TYPE_HISTORY, new BrowseSection(MediaGroup.TYPE_HISTORY, getContext().getString(R.string.header_history), BrowseSection.TYPE_GRID, R.drawable.icon_history, true));
@@ -545,6 +548,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         enableSection(MediaGroup.TYPE_CHANNEL_UPLOADS, enable);
         enableSection(MediaGroup.TYPE_GAMING, enable);
         enableSection(MediaGroup.TYPE_MUSIC, enable);
+        enableSection(MediaGroup.TYPE_MOVIES, enable);
         enableSection(MediaGroup.TYPE_NEWS, enable);
         enableSection(MediaGroup.TYPE_HOME, enable);
         enableSection(MediaGroup.TYPE_TRENDING, enable);
@@ -657,6 +661,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 }
                 break;
             case BrowseSection.TYPE_ROW:
+                if (section.getId() == MediaGroup.TYPE_MOVIES) {
+                    updateMovieRows(section);
+                    break;
+                }
                 Observable<List<MediaGroup>> groups = mRowMapping.get(section.getId());
                 updateVideoRows(section, groups, section.isAuthOnly());
                 break;
@@ -762,6 +770,76 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         }, () -> handleLoadError(null));
 
         mActions.add(updateAction);
+    }
+
+    /**
+     * One row per movie category. Rows are filled from the search results.
+     */
+    private void updateMovieRows(BrowseSection section) {
+        disposeActions();
+
+        if (getView() == null) {
+            Log.e(TAG, "Browse view has been unloaded from the memory. Low RAM?");
+            getViewManager().startView(BrowseView.class);
+            return;
+        }
+
+        getView().showProgressBar(true);
+
+        VideoGroup firstGroup = VideoGroup.from(section);
+        firstGroup.setAction(VideoGroup.ACTION_REPLACE);
+        getView().updateSection(firstGroup);
+
+        AtomicInteger groupIndex = new AtomicInteger(-1);
+
+        Disposable updateAction = Observable.fromIterable(MovieData.instance(getContext()).getEnabledCategories())
+                .concatMap(category -> getContentService()
+                        .getSearchObserve(category + " filmi türkçe dublaj", SearchOptions.DURATION_OVER_20)
+                        .map(mediaGroups -> new Pair<>(category, mediaGroups))
+                        .onErrorResumeNext(Observable.<Pair<String, List<MediaGroup>>>empty()))
+                .subscribe(
+                        result -> {
+                            if (getView() == null) {
+                                return;
+                            }
+
+                            MediaGroup mediaGroup = findLargestGroup(result.second);
+
+                            if (mediaGroup == null) {
+                                return;
+                            }
+
+                            getView().showProgressBar(false);
+
+                            VideoGroup videoGroup = VideoGroup.from(mediaGroup, section, groupIndex.incrementAndGet());
+                            videoGroup.setTitle(result.first);
+                            getView().updateSection(videoGroup);
+                            mBrowseProcessor.process(videoGroup);
+
+                            continueGroupIfNeeded(videoGroup, false);
+                        },
+                        error -> {
+                            Log.e(TAG, "updateMovieRows error: %s", error.getMessage());
+                            handleLoadError(error);
+                        }, () -> handleLoadError(null));
+
+        mActions.add(updateAction);
+    }
+
+    private MediaGroup findLargestGroup(List<MediaGroup> mediaGroups) {
+        MediaGroup result = null;
+
+        for (MediaGroup mediaGroup : mediaGroups) {
+            if (mediaGroup == null || mediaGroup.isEmpty() || mediaGroup.getMediaItems() == null) {
+                continue;
+            }
+
+            if (result == null || mediaGroup.getMediaItems().size() > result.getMediaItems().size()) {
+                result = mediaGroup;
+            }
+        }
+
+        return result;
     }
 
     private void updateVideoGrid(BrowseSection section, Observable<MediaGroup> group, int column) {

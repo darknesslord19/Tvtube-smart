@@ -763,4 +763,9 @@
         <item quantity="one">%s saniye</item>
         <item quantity="other">%s saniye</item>
     </plurals>
+    <string name="header_movies">Filmler</string>
+    <string name="movie_categories">Film kategorileri</string>
+    <string name="movie_category_add">Kategori ekle</string>
+    <string name="movie_category_remove">Kategori sil</string>
+    <string name="movie_category_exists">Bu kategori zaten var</string>
 </resources>

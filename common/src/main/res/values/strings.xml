@@ -763,4 +763,9 @@
         <item quantity="one">%s second</item>
         <item quantity="other">%s seconds</item>
     </plurals>
+    <string name="header_movies">Movies</string>
+    <string name="movie_categories">Movie categories</string>
+    <string name="movie_category_add">Add category</string>
+    <string name="movie_category_remove">Remove category</string>
+    <string name="movie_category_exists">This category already exists</string>
 </resources>

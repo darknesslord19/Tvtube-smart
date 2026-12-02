@@ -18,6 +18,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.VideoMenuCallback;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.ContextMenuManager;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.ContextMenuProvider;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.MovieSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SplashView;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
@@ -94,6 +95,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
 
         appendReturnToBackgroundVideoButton();
         appendRefreshButton();
+        appendMovieCategoriesButton();
         appendUnpinVideoFromSidebarButton();
         appendUnpinSectionFromSidebarButton();
         appendMarkAllChannelsWatchedButton();
@@ -125,6 +127,7 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
 
         appendReturnToBackgroundVideoButton();
         appendRefreshButton();
+        appendMovieCategoriesButton();
         appendUnpinVideoFromSidebarButton();
         appendUnpinSectionFromSidebarButton();
         appendAccountSelectionButton();
@@ -162,6 +165,16 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
                     }
                     mDialogPresenter.closeDialog();
                 }));
+    }
+
+    private void appendMovieCategoriesButton() {
+        if (mSection == null || mSection.getId() != MediaGroup.TYPE_MOVIES) {
+            return;
+        }
+
+        mDialogPresenter.appendSingleButton(
+                UiOptionItem.from(getContext().getString(R.string.movie_categories),
+                        optionItem -> MovieSettingsPresenter.instance(getContext()).show()));
     }
 
     private void appendMoveSectionButton() {
