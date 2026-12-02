@@ -26,10 +26,10 @@ jobs:
         run: |
           chmod +x gradlew
           if [ -n "$SIGNING_PK8_BASE64" ]; then
-            ./gradlew assembleStbetaRelease
+            ./gradlew assembleStstableRelease
           else
             echo "::warning::SIGNING_PK8_BASE64 secret is missing, building a debug-signed APK"
-            ./gradlew assembleStbetaDebug
+            ./gradlew assembleStstableDebug
           fi
 
       - name: Sign with own key
@@ -39,7 +39,7 @@ jobs:
           trap 'rm -f "$key"' EXIT
           echo "$SIGNING_PK8_BASE64" | base64 --decode > "$key"
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner"
-          for apk in smarttubetv/build/outputs/apk/stbeta/release/*.apk; do
+          for apk in smarttubetv/build/outputs/apk/ststable/release/*.apk; do
             "$apksigner" sign --key "$key" --cert signing/darkneslord.x509.pem "$apk"
             "$apksigner" verify --print-certs "$apk"
           done
@@ -47,5 +47,5 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: SmartTube-apk
-          path: smarttubetv/build/outputs/apk/stbeta/*/*.apk
+          path: smarttubetv/build/outputs/apk/ststable/*/*.apk
           if-no-files-found: error
